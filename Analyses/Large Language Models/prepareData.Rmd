@@ -1,0 +1,176 @@
+---
+title: "Prepare Data LLM Analyses"
+author: "Julius Fenn"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    theme: united
+---
+
+
+
+Define your global settings: 
+
+```{r globalSettings}
+# not needed
+```
+
+Define your global chunk options: 
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Load packages, data files and self-written functions
+
+## load packages
+
+```{r load_packages, message = FALSE}
+require(pacman)
+p_load('tidyverse', 'magrittr',
+       'stargazer', 'psych', 'openxlsx')
+
+```
+
+## load data
+
+Remark: "suppressMessages" to silence "map_dfr": printing in console that internally variables are renamed.
+
+```{r load_data, message = FALSE}
+setwd("data")
+dir()
+dat_text <- openxlsx::read.xlsx(xlsxFile = "MarkedPassages_second.xlsx", sheet = 1)
+dat_CAM <- openxlsx::read.xlsx(xlsxFile = "Cognitive-Affective Maps - complete wordlist.xlsx", sheet = 1)
+```
+
+
+
+# Prepare data
+
+## set up questionnaire
+
+
+```{r prepare_data, message = FALSE}
+dat_text$X1 <- NULL
+dat_CAM$X1 <- NULL
+```
+
+harmonize the spelling and format of categories : 
+
+```{r}
+# Create a mapping
+mapping <- list(
+  "Emergency Case" = "Emergency Case",
+  "-99 (residual category)" = "-99 (residual category)",
+  "Informed Consent" = "Informed Consent",
+  "Greater Good" = "Greater Good",
+  "Unfair distribution of effects and power" = "Unfair distribution of effects and power",
+  "Side-effects unseen / not predictable" = "Side-effects not predictable",
+  "Buying Time" = "Buying Time",
+  "Lesser-evil" = "Lesser-evil",
+  "Long-Term Control" = "Long-Term Control",
+  "Dual Use" = "Dual Use",
+  "Hubris Argument" = "Hubris Argument",
+  "Termination Problem" = "Termination Problem",
+  "Moral Hazard" = "Moral Hazard",
+  "Technological Fix" = "Technological Fix",
+  "Risk of Unilateral Use" = "Risk of Unilateral Use",
+  "Maintaining the Status Quo" = "Maintaining the Status Quo",
+  "Betrayal of Divine Creation" = "Betrayal of Divine Creation",
+  "Risk of Governance" = "Risk of Governance",
+  "Arming the Future" = "Arming the Future",
+  "Risk Transfer to the Future" = "Risk Transfer to the Future",
+  "Unstoppable Deployment if researched" = "Unstoppable Deployment if researched",
+  "1.\tMoral Hazard" = "Moral Hazard",
+  "Do it Alone" = "Do it Alone"
+)
+
+# Function to harmonize categories
+harmonize_categories <- function(category, mapping) {
+  return(mapping[[category]] %||% category) # If no mapping found, return original
+}
+
+# Apply to datasets
+dat_text$Category.Title <- sapply(dat_text$Category.Title, harmonize_categories, mapping = mapping)
+dat_CAM$text_summarized <- sapply(dat_CAM$text_summarized, harmonize_categories, mapping = mapping)
+
+unique(dat_text$Category.Title)
+unique(dat_CAM$text_summarized)
+```
+
+# Set up dictionary for LLM
+
+```{r}
+# Define the list of categories in the respective order
+categories <- c(
+  "Moral Hazard",
+  "Risk Transfer to the Future",
+  "Arming the Future",
+  "Technological Fix",
+  "Maintaining the Status Quo",
+  "Unstoppable Deployment if researched",
+  "Emergency Case",
+  "Lesser-evil",
+  "Buying Time",
+  "Side-effects unseen / not predictable",
+  "Unfair distribution of effects and power",
+  "Hubris Argument",
+  "Betrayal of Divine Creation",
+  "Informed Consent",
+  "Do it Alone",
+  "Risk of Unilateral Use",
+  "Dual Use",
+  "Risk of Governance",
+  "Long-Term Control",
+  "Termination Problem"
+)
+
+# Initialize a result list to store the output
+results <- list()
+
+# Loop through each category
+for (category in categories) {
+  # Extract rows from dat_text for the current category
+  dat_text_rows <- dat_text[dat_text$Category.Title == category, c("Category.Title", "Marked.Text")]
+  
+  # Extract rows from dat_CAM for the current category
+  dat_CAM_rows <- dat_CAM[dat_CAM$text_summarized == category, c("text_summarized", "text", "comment")]
+  
+  # Combine the results into a list
+  results[[category]] <- list(
+    dat_text = dat_text_rows,
+    dat_CAM = dat_CAM_rows
+  )
+}
+
+# Display the results for each category with custom styling
+for (category in categories) {
+  cat("\n========== Category: ", category, " ==========\n", sep = "")
+  cat("From dat_text:\n")
+  cat("  Number of rows: ", nrow(results[[category]]$dat_text), "\n", sep = "")
+  
+  cat("From dat_CAM:\n")
+  cat("  Number of texts: ", nrow(results[[category]]$dat_CAM), "\n", sep = "")
+  cat("  Number of non-NA comments: ", sum(!is.na(results[[category]]$dat_CAM$comment)), "\n", sep = "")
+}
+```
+
+
+
+```{r}
+dat_forLMM <- data.frame(categories = categories, 
+           text_data = rep(NA, times = length(categories)), 
+           CAM_data = rep(NA, times = length(categories)))
+
+for (category in categories) {
+  results[[category]]$dat_text$Marked.Text <- str_trim(string = results[[category]]$dat_text$Marked.Text, side = "both")
+  
+  dat_forLMM[dat_forLMM$categories == category, "text_data"] <-  paste0(results[[category]]$dat_text$Marked.Text, collapse = "\n")
+    dat_forLMM[dat_forLMM$categories == category, "CAM_data"] <-  paste0(paste(results[[category]]$dat_CAM$text, results[[category]]$dat_CAM$comment, sep = " :: "), collapse = "\n")
+}
+
+setwd("outputs")
+openxlsx::write.xlsx(x = dat_forLMM, file = "dat_forLMM.xlsx")
+```
+

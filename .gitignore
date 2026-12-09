@@ -5,3 +5,10 @@
 .ipynb_checkpoints/
 __pycache__/
 ~$*
+.env
+rsconnect/
+**/__pycache__
+
+# API keys
+**/api_key.py
+**/API_key.py

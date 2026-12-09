@@ -1,0 +1,575 @@
+---
+title: "Cognitive-Affective Maps Analyses"
+author: "Julius Fenn"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    theme: united
+---
+
+
+
+Define your global settings: 
+
+```{r globalSettings}
+
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Load packages, data files and self-written functions
+
+## Remarks
+
+* data can be found in the folder "data"
+
+## load packages
+
+```{r load_packages, message = FALSE}
+library(DT)
+
+library(tidyverse)
+library(lubridate)
+
+library(magrittr)
+
+library(rjson) # write JSON files
+library(jsonlite) # read JSON files
+
+
+
+library(igraph)
+
+library(sortable)
+
+library(vroom)
+library(xlsx)
+
+
+library(irr)
+
+
+library(stargazer)
+
+
+library(kableExtra) # APA 7 tables
+
+## for heatmap
+library(stats)
+library(heatmaply)
+library(plotly)
+library(RColorBrewer)
+
+
+library(tm)
+library(stopwords) # old function for spell checking
+
+library(visNetwork)
+library(wordcloud)
+
+
+library(moments)
+
+library(psych)
+library(rempsyc) # APA tables with nice_table()
+library(flextable) # dependency of rempsyc
+library(officer) # landscape mode for docx export
+
+library(Cairo) # save CAMs as .png file
+
+library(ggcorrplot)
+```
+
+## load CAM functions
+
+
+```{r load_functions, message = FALSE}
+setwd("functions_CAM")
+for(i in 1:length(dir())){
+  # print(dir()[i])
+  source(dir()[i], encoding = "utf-8")
+}
+rm(i)
+```
+
+
+
+## load data
+
+**Cognitive-Affective Maps**
+
+```{r load_data_CAM, message = FALSE}
+##### summary process 1
+## CAM data set
+CAMdataset <- "jatos_results_20230202104640.txt"
+setwd("data")
+read_file(CAMdataset) %>%
+  # ... split it into lines ...
+  str_split('\n') %>% first() %>%
+  # ... filter empty rows ...
+  discard(function(x) x == '') -> dat_CAM
+
+
+raw_CAM <- list()
+for(i in 1:length(dat_CAM)){
+  raw_CAM[[i]] <- jsonlite::fromJSON(txt = dat_CAM[[i]])
+}
+rm(i)
+
+## protocol
+protocolDataset <- "protocol_20231019_104750.txt" #  # protocol.txt
+consider_Protocol <- TRUE
+
+if(consider_Protocol){
+  text <- readLines(protocolDataset, warn = FALSE)
+  text <- readLines(textConnection(text, encoding="UTF-8"), encoding="UTF-8")
+
+  if (testIfJson(file = text)) {
+    protocol <- rjson::fromJSON(file = protocolDataset)
+  } else{
+    print("Invalid protocol uploaded")
+  }
+}
+
+
+##### summary process 2
+## protocol
+protocolDataset <- "protocol_20231019_154626.txt" #  # protocol.txt
+
+if(consider_Protocol){
+  text <- readLines(protocolDataset, warn = FALSE)
+  text <- readLines(textConnection(text, encoding="UTF-8"), encoding="UTF-8")
+
+  if (testIfJson(file = text)) {
+    protocol_2 <- rjson::fromJSON(file = protocolDataset)
+  } else{
+    print("Invalid protocol uploaded")
+  }
+}
+
+
+##### final summary
+## protocol
+protocolDataset <- "protocol_20231019_170531.txt" #  # protocol.txt
+
+if(consider_Protocol){
+  text <- readLines(protocolDataset, warn = FALSE)
+  text <- readLines(textConnection(text, encoding="UTF-8"), encoding="UTF-8")
+
+  if (testIfJson(file = text)) {
+    protocol_final <- rjson::fromJSON(file = protocolDataset)
+  } else{
+    print("Invalid protocol uploaded")
+  }
+}
+```
+
+
+
+**Word lists (to get regular expressions)**
+
+```{r load_data_Wordlists, message = FALSE}
+dat_wordList_1 <- xlsx::read.xlsx2(file = "data/wordlistOverall_20231019_104750.xlsx", sheetIndex = 1)
+dat_wordList_2 <- xlsx::read.xlsx2(file = "data/wordlistOverall_20231019_154626.xlsx", sheetIndex = 1)
+```
+
+
+
+# Summarize CAM data
+
+*Remarks*:
+
+* CAM data was once summarized in, whereby here we focusing on ethical arguments and summarized the data differently (see article): 
+https://doi.org/10.1371/journal.pclm.0000207
+
+*Tools used*:
+
+* data was collected using local [JATOS Server](https://www.jatos.org/)
+* studies were programmed using [lab.js](https://lab.js.org/)
+* data was mainly summarized using [CAM-App](https://fennapps.shinyapps.io/CAMtools_CAMapp/), programmed by Fenn et al. 2023 (submitted manuscript)
+
+
+## create CAM files, draw CAMs first time
+
+**create CAM files**
+
+```{r, warning = FALSE}
+### create CAM single files (nodes, connectors, merged)
+CAMfiles <- create_CAMfiles(datCAM = raw_CAM, reDeleted = TRUE)
+
+### if protocol considered
+if(consider_Protocol){
+  tmp_out <- overwriteTextNodes(protocolDat = protocol,
+                                nodesDat = CAMfiles[[1]])
+  CAMfiles[[1]] <- tmp_out[[1]]
+  # tmp_out[[2]]
+}
+```
+
+**draw CAMs**
+
+```{r, warning = FALSE}
+### draw CAMs
+CAMdrawn <- draw_CAM(dat_merged = CAMfiles[[3]],
+                     dat_nodes = CAMfiles[[1]],ids_CAMs = "all",
+                     plot_CAM = FALSE,
+                     useCoordinates = TRUE,
+                     relvertexsize = 3,
+                     reledgesize = 1)
+
+plot(CAMdrawn[[1]], edge.arrow.size = .7,
+     layout=layout_nicely, vertex.frame.color="black", asp = .5, margin = -0.1,
+     vertex.size = 10, vertex.label.cex = .9)
+```
+
+
+## get regular expressions of first summary process
+
+Remark: the printed regular expressions are applied within the "search term" summarize function in the [CAM-App](https://fennapps.shinyapps.io/CAMtools_CAMapp/)
+
+
+* alternative techniques was coded as "alternative options"
+
+```{r}
+tmp_wordsToSummarize <- unique(dat_wordList_1$summarized)[nchar(unique(dat_wordList_1$summarized)) > 1]
+tmp_wordsToSummarize
+
+for(i in 1:length(tmp_wordsToSummarize)){
+  tmp_wordList <- dat_wordList_1[dat_wordList_1$summarized == tmp_wordsToSummarize[i],]
+  cat("\n >>>",  tmp_wordsToSummarize[i], "\n")
+  tmp <- paste0("^", tmp_wordList$Words, "$", collapse = "|") 
+  tmp <- str_replace_all(string = tmp, pattern = "\\?", replacement = '\\\\?')
+  cat(tmp)
+  cat("\n\n")
+}
+
+```
+
+## create CAM files second time 
+
+
+**create CAM files**
+
+```{r, warning = FALSE}
+### create CAM single files (nodes, connectors, merged)
+CAMfiles <- create_CAMfiles(datCAM = raw_CAM, reDeleted = TRUE)
+
+### if protocol considered
+if(consider_Protocol){
+  tmp_out <- overwriteTextNodes(protocolDat = protocol_2,
+                                nodesDat = CAMfiles[[1]])
+  CAMfiles[[1]] <- tmp_out[[1]]
+  # tmp_out[[2]]
+}
+```
+
+## get regular expressions of second summary process
+
+
+
+```{r}
+tmp_wordsToSummarize <- unique(dat_wordList_2$summarized)[nchar(unique(dat_wordList_2$summarized)) > 1]
+tmp_wordsToSummarize
+length(tmp_wordsToSummarize)
+
+for(i in 1:length(tmp_wordsToSummarize)){
+  tmp_wordList <- dat_wordList_2[dat_wordList_2$summarized == tmp_wordsToSummarize[i],]
+  if(nrow(tmp_wordList) == 1 && tmp_wordList$Words == tmp_wordList$summarized) {
+    # avoid printing not necessary steps
+    # print(i)
+  }else{
+    cat("\n >>>",  tmp_wordsToSummarize[i], "\n")
+  tmp <- paste0("^", tmp_wordList$Words, "$", collapse = "|")
+  tmp <- str_replace_all(string = tmp, pattern = "\\?", replacement = '\\\\?')
+  cat(tmp)
+  cat("\n\n")
+  }
+}
+
+```
+
+
+
+# analyse final CAM data
+
+
+## create CAM files, draw CAMs final time
+
+
+**load final CAM files**
+
+```{r}
+CAMfiles <- list()
+CAMfiles[[1]] <- vroom::vroom(file = "data/CAM_nodes_raw.txt", delim = "\t", show_col_types = FALSE, col_names = TRUE)
+CAMfiles[[2]] <- vroom::vroom(file = "data/CAM_connectors_raw.txt", delim = "\t", show_col_types = FALSE, col_names = TRUE)
+CAMfiles[[3]] <- vroom::vroom(file = "data/CAM_merged_raw.txt", delim = "\t", show_col_types = FALSE, col_names = TRUE)
+```
+
+**draw CAMs (keep Suffix)**
+
+```{r, warning = FALSE}
+### draw CAMs
+CAMdrawn <- draw_CAM(dat_merged = CAMfiles[[3]],
+                     dat_nodes = CAMfiles[[1]],ids_CAMs = "all",
+                     plot_CAM = FALSE,
+                     useCoordinates = TRUE,
+                     relvertexsize = 3,
+                     reledgesize = 1)
+
+plot(CAMdrawn[[1]], edge.arrow.size = .7,
+     layout=layout_nicely, vertex.frame.color="black", asp = .5, margin = -0.1,
+     vertex.size = 10, vertex.label.cex = .9)
+```
+
+## aggregate CAMs
+
+
+```{r, warning = FALSE}
+########################################
+# create aggregated CAM
+########################################
+sel_ids <- names(CAMdrawn) ## all CAMs
+
+
+##########
+# remove Suffix
+##########
+tmp_nodes <- CAMfiles[[1]]
+tmp_nodes$text_summarized <- str_remove_all(string = tmp_nodes$text_summarized, 
+                             pattern = "_positive$|_negative$|_neutral$|_ambivalent$")
+CAMaggregated <- aggregate_CAMs(dat_merged = CAMfiles[[3]], dat_nodes = tmp_nodes,
+                                ids_CAMs = sel_ids)
+
+
+
+g = CAMaggregated[[2]]
+g2 = simplify(CAMaggregated[[2]])
+
+E(g2)$weight = sapply(E(g2), function(e) {
+  length(all_shortest_paths(g, from=ends(g2, e)[1], to=ends(g2, e)[2])$res) } )
+E(g2)$weight = E(g2)$weight / 2
+
+V(g2)$color[V(g2)$value <= .5 & V(g2)$value >= -.5] <- "yellow"
+
+V(g2)$shape <- NA
+V(g2)$shape <- ifelse(test = V(g2)$color == "yellow", yes = "square", no = "circle")
+
+
+### > plot multiple times because of random layout
+plot(g2, edge.arrow.size = 0,
+     layout=layout_nicely, vertex.frame.color="black", asp = .5, margin = -0.1,
+     vertex.size=diag(CAMaggregated[[1]]) / max(diag(CAMaggregated[[1]]))*9,
+     vertex.label.cex = .9, 
+     edge.weight=2, edge.width=(E(g2)$weight/3))
+plot(g2, edge.arrow.size = 0,
+     layout=layout_nicely, vertex.frame.color="black", asp = .5, margin = -0.1,
+     vertex.size=diag(CAMaggregated[[1]]) / max(diag(CAMaggregated[[1]]))*9,
+     vertex.label.cex = .9, 
+     edge.weight=2, edge.width=(E(g2)$weight/3))
+```
+
+
+
+## frequency of mentioned ethical arguments in CAMs
+
+Remarks:
+
+* EA = ethical argument
+
+```{r}
+allEAs <- xlsx::read.xlsx2(file = "data/all EAs_second.xlsx", sheetIndex = 1)
+allEAs$EA <- str_trim(string = allEAs$EA, side = "both")
+allEAs$EA[10] <- "Side-effects not predictable"
+
+
+##########
+# frequency EAs mentioned
+##########
+# not mentioned
+allEAs$EA[!allEAs$EA %in% tmp_nodes$text_summarized]
+# total number of EAs in all CAMs
+sum(tmp_nodes$text_summarized %in% allEAs$EA)
+
+
+##########
+# frequency of Betrayal of Divine Creation
+##########
+length(unique(tmp_nodes[tmp_nodes$text_summarized == "Betrayal of Divine Creation",]$CAM))
+mean(tmp_nodes[tmp_nodes$text_summarized == "Betrayal of Divine Creation",]$value)
+
+##########
+# frequency of Betrayal of mimics nature
+##########
+length(unique(tmp_nodes[tmp_nodes$text_summarized == "mimics nature",]$CAM))
+mean(tmp_nodes[tmp_nodes$text_summarized == "mimics nature",]$value)
+
+
+
+
+##########
+# get table with frequency of EAs
+##########
+sort(table(tmp_nodes$text_summarized[tmp_nodes$text_summarized %in% allEAs$EA]))
+
+vec_EAs <- allEAs$EA[allEAs$EA %in% tmp_nodes$text_summarized]
+
+
+
+mat <- matrix(data = NA, nrow = length(vec_EAs), ncol = 5)
+
+for(i in 1:length(vec_EAs)){
+  tmp <- tmp_nodes$value[tmp_nodes$text_summarized %in% vec_EAs[i]]
+  tmp <- ifelse(test = tmp == 10, yes = 0, no = tmp)
+
+  mat[i,] <- c(vec_EAs[i],
+               length(tmp),
+               round(x = mean(tmp), digits = 2),
+               round(x = SD(tmp), digits = 2),
+               "XXX")
+}
+
+mat <- as.data.frame(mat)
+colnames(mat) <- c("Concept", "N", "M", "SD","Examples")
+mat$N <- as.numeric(mat$N)
+mat <- mat[order(mat$N, decreasing = TRUE), ]
+suppressOutput <- stargazer(mat, type = "html", out="outputs/ethicalArgumentsTable.html", summary = FALSE)
+
+mat
+
+
+mat_backup <- mat
+vec_EAs <- c("collaboration", "mimics nature")
+
+mat <- matrix(data = NA, nrow = length(vec_EAs), ncol = 5)
+
+for(i in 1:length(vec_EAs)){
+  tmp <- tmp_nodes$value[tmp_nodes$text_summarized %in% vec_EAs[i]]
+  tmp <- ifelse(test = tmp == 10, yes = 0, no = tmp)
+
+  mat[i,] <- c(vec_EAs[i],
+               length(tmp),
+               round(x = mean(tmp), digits = 2),
+               round(x = SD(tmp), digits = 2),
+               "XXX")
+}
+
+mat <- as.data.frame(mat)
+colnames(mat) <- c("Concept", "N", "M", "SD","Examples")
+mat$N <- as.numeric(mat$N)
+mat <- rbind(mat_backup, mat)
+# mat <- mat[order(mat$N, decreasing = TRUE), ]
+suppressOutput <- stargazer(mat, type = "html", out="outputs/ethicalArgumentsTable_extended.html", summary = FALSE)
+
+mat
+
+
+
+##########
+# number of EAs in each CAM
+##########
+vec_EAs <- allEAs$EA[allEAs$EA %in% tmp_nodes$text_summarized]
+
+
+counter_EA <- c()
+counter_SE <- c()
+i = 1
+for(c in unique(tmp_nodes$CAM)){
+  tmp <- tmp_nodes$text_summarized[tmp_nodes$CAM %in% c]
+  counter_EA[i] <- sum(tmp %in% vec_EAs)
+  counter_SE[i] <- sum(tmp %in% "Side-effects not predictable")
+
+  i=i+1
+
+}
+
+## all EAs
+hist(counter_EA)
+summary(counter_EA)
+sd(counter_EA)
+
+## Side-effects not predictable
+hist(counter_SE)
+summary(counter_SE)
+sd(counter_SE)
+```
+## get wordclouds and dynamic tables of 13 most frequent EAs
+
+
+```{r, warning=FALSE}
+for(w in mat$Concept[1:13]){
+  print(w)
+  print(sum(tmp_nodes$text_summarized == w))
+  
+  ## get wordcloud
+  wordcloud(
+  tmp_nodes$text[tmp_nodes$text_summarized == w],
+  random.order = FALSE,
+  max.words = 200,
+  min.freq = 1
+)
+}
+```
+
+## get dynamic tables of 13 most frequent EAs
+
+
+```{r}
+mat$Concept[1]
+DT::datatable(data = tmp_nodes[tmp_nodes$text_summarized == mat$Concept[1], c("text", "value", "comment", "CAM")])
+
+mat$Concept[2]
+DT::datatable(data = tmp_nodes[tmp_nodes$text_summarized == mat$Concept[2], c("text", "value", "comment", "CAM")])
+
+mat$Concept[3]
+DT::datatable(data = tmp_nodes[tmp_nodes$text_summarized == mat$Concept[3], c("text", "value", "comment", "CAM")])
+
+mat$Concept[4]
+DT::datatable(data = tmp_nodes[tmp_nodes$text_summarized == mat$Concept[4], c("text", "value", "comment", "CAM")])
+
+mat$Concept[5]
+DT::datatable(data = tmp_nodes[tmp_nodes$text_summarized == mat$Concept[5], c("text", "value", "comment", "CAM")])
+
+mat$Concept[6]
+DT::datatable(data = tmp_nodes[tmp_nodes$text_summarized == mat$Concept[6], c("text", "value", "comment", "CAM")])
+```
+
+
+## plot most positive / negative CAM
+
+
+```{r}
+tmp_micro <- NULL
+
+tmp_Indicators <- compute_indicatorsCAM(drawn_CAM = CAMdrawn,
+                                        micro_degree =  tmp_micro,
+                                        micro_valence = tmp_micro,
+                                        micro_centr_clo = tmp_micro,
+                                        micro_transitivity = tmp_micro,
+                                        largestClique = FALSE)
+
+
+
+lowestValence <- tmp_Indicators$CAM_ID[tmp_Indicators$mean_valence_macro == min(tmp_Indicators$mean_valence_macro)]
+plot(CAMdrawn[[lowestValence]], edge.arrow.size = .7,
+     layout=layout_nicely, vertex.frame.color="black", asp = .5, margin = -0.1,
+     vertex.size = 10, vertex.label.cex = .9)
+
+highestValence <- tmp_Indicators$CAM_ID[tmp_Indicators$mean_valence_macro == max(tmp_Indicators$mean_valence_macro)]
+plot(CAMdrawn[[highestValence]], edge.arrow.size = .7,
+     layout=layout_nicely, vertex.frame.color="black", asp = .5, margin = -0.1,
+     vertex.size = 10, vertex.label.cex = .9)
+```
+
+
+## get searchable table
+
+
+```{r}
+
+subset_tmp_nodes <- tmp_nodes[, c("CAM", "text_summarized", "text", "value", "comment")] 
+
+xlsx::write.xlsx2(x = subset_tmp_nodes, file = "outputs/Cognitive-Affective Maps - complete wordlist.xlsx")
+```

@@ -1,0 +1,1012 @@
+---
+title: "Prepare Data Analyses"
+author: "Julius Fenn"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    theme: united
+---
+
+
+
+Define your global settings: 
+
+* Only set "runMplus" to TRUE if you have Mplus installed on your computer (with Mixture Addon)
+
+```{r globalSettings}
+runMplus <- TRUE
+```
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Load packages, data files and self-written functions
+
+## Remarks
+
+* Data was already cleaned in previous study, see for details: 
+  * https://doi.org/10.1371/journal.pclm.0000207 and OSF project: https://osf.io/zn7vy/; this script is only slightly adjusted
+* The CAM data of the pre-study was mainly analyzed using our programmed Shinys-Apps: 
+  * [ShinyApp_v2 (Online)](https://fennapps.shinyapps.io/CAMtools_CAMapp/); [ShinyApp_v2 (GitHub)](https://github.com/Camel-app/DataAnalysis)
+
+## load packages
+
+```{r load_packages, message = FALSE}
+require(pacman)
+p_load('tidyverse', 'jsonlite', 'magrittr', 'xlsx',
+       'stargazer', 'psych', 'tm', 'MplusAutomation',
+       'moments', 'lavaan', 'regsem', 'rstatix')
+
+```
+
+## load data
+
+Remark: "suppressMessages" to silence "map_dfr": printing in console that internally variables are renamed.
+
+```{r load_data, message = FALSE}
+#### Load files CAM Study
+## load JSON files
+# > pre study
+suppressMessages(read_file('data/PreStudy1_jatos_results_20221119173050.txt') %>%
+  # ... split it into lines ...
+  str_split('\n') %>% first() %>%
+  # ... filter empty rows ...
+  discard(function(x) x == '') %>%
+  # ... parse JSON into a data.frame
+  map_dfr(fromJSON, flatten=TRUE)) -> dat1_CAM
+# > post study
+suppressMessages(read_file('data/PreStudy2_jatos_results_20221119173102.txt') %>%
+  # ... split it into lines ...
+  str_split('\n') %>% first() %>%
+  # ... filter empty rows ...
+  discard(function(x) x == '') %>%
+  # ... parse JSON into a data.frame
+  map_dfr(fromJSON, flatten=TRUE)) -> dat2_CAM
+
+## load CAM IDs
+CAM_IDs <- read.xlsx2(file = "data/CAM_IDs.xlsx", sheetIndex = 1)
+CAM_IDs <- CAM_IDs$PIDs
+
+## load prolific files (socio-demographic data)
+prolific_CAM <- read.csv(file = "data/prolific_export_preStudy.csv", header = TRUE)
+
+#### Load files Main Study
+## load JSON files
+suppressMessages(read_file('data/Main_jatos_results_20221119190631.txt') %>%
+  # ... split it into lines ...
+  str_split('\n') %>% first() %>%
+  # ... filter empty rows ...
+  discard(function(x) x == '') %>%
+  # ... parse JSON into a data.frame
+  map_dfr(fromJSON, flatten=TRUE)) -> dat
+
+## load prolific files (socio-demographic data)
+prolific <- read.csv(file = "data/prolific_export_SAI MAIN study N=552.csv", header = TRUE)
+prolific2 <- read.csv(file = "data/prolific_export_SAI MAIN study N=56.csv", header = TRUE)
+prolific3 <- read.csv(file = "data/prolific_export_SAI MAIN study N=3.csv", header = TRUE)
+
+prolific <- rbind(prolific, prolific2, prolific3)
+rm(prolific2); rm(prolific3)
+```
+
+## load functions
+
+```{r load_functions, message = FALSE}
+source(file = "functions/helperFunctions.R", encoding = "UTF-8")
+```
+
+
+# Prepare data
+
+## set up questionnaire
+
+Prepare JSON file, data was collected using local [JATOS Server](https://www.jatos.org/): 
+
+```{r prepare_data, message = FALSE}
+#### CAM Study
+# > pre study
+## create counter variable (lab.js specific)
+dat1_CAM$ID <- NA
+tmp_IDcounter <- 0
+for(i in 1:nrow(dat1_CAM)){
+  if(!is.na(dat1_CAM$sender[i]) && dat1_CAM$sender[i] == "Greetings"){
+    # tmp <- dat1_CAM$prolific_pid[i]
+    tmp_IDcounter = tmp_IDcounter + 1
+  }
+  dat1_CAM$ID[i] <- tmp_IDcounter
+}
+
+
+## keep only complete data sets
+dat1_CAM <- dat1_CAM[dat1_CAM$ID %in% names(table(dat1_CAM$ID))[table(dat1_CAM$ID) == max(table(dat1_CAM$ID))],]
+
+
+dat1_CAM$PROLIFIC_PID_total <- NA
+### PID variable pre dataset
+for(i in unique(dat1_CAM$ID)){
+  tmp_PID <- dat1_CAM$PROLIFIC_PID[dat1_CAM$ID == i]
+if(length(tmp_PID[!is.na(tmp_PID)]) != 1){
+  print("ERROR")
+  print(i)
+}
+  dat1_CAM$PROLIFIC_PID_total[dat1_CAM$ID == i] <- tmp_PID[!is.na(tmp_PID)]
+}
+
+## keep only data sets with corresponding CAM ID
+dat1_CAM <- dat1_CAM[dat1_CAM$PROLIFIC_PID_total %in% CAM_IDs, ]
+
+# > post study
+## create counter variable
+dat2_CAM$ID <- NA
+tmp_IDcounter <- 0
+for(i in 1:nrow(dat2_CAM)){
+  if(!is.na(dat2_CAM$sender[i]) && dat2_CAM$sender[i] == "linkCAM"){
+    # tmp <- dat$prolific_pid[i]
+    tmp_IDcounter = tmp_IDcounter + 1
+  }
+  dat2_CAM$ID[i] <- tmp_IDcounter
+}
+
+
+dat2_CAM$PROLIFIC_PID_total <- NA
+### PID variable pre dataset
+for(i in unique(dat2_CAM$ID)){
+  tmp_PID <- dat2_CAM$PROLIFIC_PID[dat2_CAM$ID == i]
+  if(length(tmp_PID[!is.na(tmp_PID)]) != 1){
+    print("ERROR")
+    print(i)
+  }
+  dat2_CAM$PROLIFIC_PID_total[dat2_CAM$ID == i] <- tmp_PID[!is.na(tmp_PID)]
+}
+
+## keep only data sets with corresponding CAM ID
+dat2_CAM <- dat2_CAM[dat2_CAM$PROLIFIC_PID_total %in% CAM_IDs, ]
+
+
+
+
+#### Main Study
+## create counter variable
+dat$ID <- NA
+tmp_IDcounter <- 0
+for(i in 1:nrow(dat)){
+  if(!is.na(dat$sender[i]) && dat$sender[i] == "Greetings"){
+    # tmp <- dat$prolific_pid[i]
+    tmp_IDcounter = tmp_IDcounter + 1
+  }
+  dat$ID[i] <- tmp_IDcounter
+}
+
+
+rm(tmp_IDcounter)
+
+## keep only complete data sets
+sum(table(dat$ID) != max(table(dat$ID)))
+sum(table(dat$ID) == max(table(dat$ID)))
+dat <- dat[dat$ID %in% names(table(dat$ID))[table(dat$ID) == max(table(dat$ID))],]
+```
+
+
+Set up questionnaire (lab.js specific):
+
+```{r prepare_data2, message = FALSE}
+#### CAM Study
+### PRE
+tmp <- str_subset(string = colnames(dat), pattern = "^meta")
+tmp <- str_subset(string = tmp, pattern = "labjs|location", negate = TRUE)
+
+ques_mixed_CAM1 <- c("PROLIFIC_PID",
+
+                "dummy_informedconsent",
+                "commCheck",
+
+                "knowSRM",
+                "knowSRMdefinition",
+                tmp)
+
+vec_notNumeric_CAM1 = c("PROLIFIC_PID",
+
+                   "knowSRM",
+                   "knowSRMdefinition",
+                   tmp)
+
+
+### POST
+ques_mixed_CAM2 <- c("PROLIFIC_PID",
+                     "feedCAM_repres",
+                     "feedCAM_technicalprobs", "feedCAM_technicalprobsText",
+                     "feedCAM_stopdrawing", "feedCAM_stopdrawingText",
+                     "feedCAM_already", "feedCAM_alreadyText",
+
+                     "feedback_critic")
+
+vec_notNumeric_CAM2 = c("PROLIFIC_PID",
+
+                      "feedCAM_technicalprobsText",
+                      "feedCAM_stopdrawingText",
+                      "feedCAM_alreadyText",
+
+                      "feedback_critic")
+
+
+
+
+questionnaire_CAM1 <- questionnairetype(dataset = dat1_CAM, 
+                                        listvars = ques_mixed_CAM1, 
+                                        notNumeric = vec_notNumeric_CAM1)
+
+## ERROR 1 PID > 1
+# names(table(questionnaire_CAM1$PROLIFIC_PID))[table(questionnaire_CAM1$PROLIFIC_PID) > 1]
+# questionnaire_CAM1[questionnaire_CAM1$PROLIFIC_PID == "P0573",]
+questionnaire_CAM1 <- questionnaire_CAM1[-7,]
+
+
+questionnaire_CAM2 <- questionnairetype(dataset = dat2_CAM,
+                                   listvars = ques_mixed_CAM2,
+                                   notNumeric = vec_notNumeric_CAM2)
+
+
+
+questionnaire_CAM <- left_join(questionnaire_CAM1, questionnaire_CAM2,
+          by = c("PROLIFIC_PID" = "PROLIFIC_PID"))
+
+rm(questionnaire_CAM1); rm(questionnaire_CAM2)
+
+
+questionnaire_CAM$ID.x <- NULL
+questionnaire_CAM$ID.y <- NULL
+
+
+
+#### Main Study
+## set up questionnaire
+tmp <- str_subset(string = colnames(dat), pattern = "^meta")
+tmp <- str_subset(string = tmp, pattern = "labjs|location", negate = TRUE)
+
+ques_mixed <- c("PROLIFIC_PID",
+
+                "dummy_informedconsent",
+                "commCheck",
+
+                str_subset(string = colnames(dat), pattern = "^R[:digit:]"),
+                sort(str_subset(string = colnames(dat), pattern = "^affImgAffect")),
+
+                "knowSRM",
+                "knowSRMdefinition",
+
+                "text_morallyRight",
+
+                sort(str_subset(string = colnames(dat), pattern = "^acceptability")),
+                sort(str_subset(string = colnames(dat), pattern = "^AcceptabilityScenarios")),
+
+                sort(str_subset(string = colnames(dat), pattern = "^RiskBenefit")),
+
+                sort(str_subset(string = colnames(dat), pattern = "^panas")),
+
+                sort(str_subset(string = colnames(dat), pattern = "^trust")),
+
+                sort(str_subset(string = colnames(dat), pattern = "^certaintySAI")),
+
+
+
+                ## ESTA + open question
+                sort(str_subset(string = colnames(dat), pattern = "^hedonism")),
+                sort(str_subset(string = colnames(dat), pattern = "^utilitarian")),
+                sort(str_subset(string = colnames(dat), pattern = "^contractualist")),
+                sort(str_subset(string = colnames(dat), pattern = "^deontology")),
+                sort(str_subset(string = colnames(dat), pattern = "^virtue")),
+                sort(str_subset(string = colnames(dat), pattern = "^relativist")),
+
+                ## HEXACO
+                sort(str_subset(string = colnames(dat), pattern = "^HEXACO")),
+
+                ## additional scales
+                sort(str_subset(string = colnames(dat), pattern = "^ClimateChangeConcern")),
+                sort(str_subset(string = colnames(dat), pattern = "^MoralHarzardSAI")),
+                sort(str_subset(string = colnames(dat), pattern = "^TamperingWithNature")),
+
+                ## socio-demographics
+                "age",
+                "gender-birth",
+                "education",
+                "lrscale",
+                "rlgdgr",
+
+                tmp,
+               "feedback_critic")
+
+vec_notNumeric = c("PROLIFIC_PID",
+
+                   str_subset(string = colnames(dat), pattern = "^R[:digit:]"),
+                   "knowSRM",
+                   "knowSRMdefinition",
+
+                   "text_morallyRight",
+
+                   "gender-birth",
+                   "education",
+
+                   tmp,
+                   "feedback_critic")
+
+
+questionnaire <- questionnairetype(dataset = dat, listvars = ques_mixed)
+# head(questionnaire)
+## number of observations X variables
+dim(questionnaire)
+```
+
+
+Plot time taken (in minutes) by participants for single components of experiment:
+
+
+```{r prepare_data3, message = FALSE}
+dat_duration <- data.frame(duration = NA, sender = NA, ID = NA, PROLIFIC_PID = NA)
+
+for(i in 1:length(unique(dat$ID))){
+
+  tmp_PID <- dat$PROLIFIC_PID[dat$ID ==  unique(dat$ID)[i] & !is.na(dat$PROLIFIC_PID)]
+  tmp <- data.frame(duration = dat$duration[dat$ID == unique(dat$ID)[i]] / 1000,
+                    sender = dat$sender[dat$ID == unique(dat$ID)[i]])
+
+  tmp <- tmp[str_detect(string = tmp$sender, pattern = "Sequence", negate = TRUE),]
+  tmp <- tmp[!is.na(tmp$sender),]
+  # tmp <- tmp[!is.na(tmp$duration),]
+
+  sub_tmp <- tmp[13:46,]
+  tmp[13:46,] <- sub_tmp[order(sub_tmp$sender),]
+
+  if(all(is.na(dat_duration))){
+    dat_duration <- data.frame(duration = tmp$duration,
+                              sender = tmp$sender,
+                              ID = rep(i, times=nrow(tmp)),
+                              PROLIFIC_PID = rep(tmp_PID, times=nrow(tmp)))
+
+
+  }else{
+    dat_duration <- rbind(dat_duration,  data.frame(duration = tmp$duration,
+                                                    sender = tmp$sender,
+                                                    ID = rep(i, times=nrow(tmp)),
+                                                    PROLIFIC_PID = rep(tmp_PID, times=nrow(tmp))))
+  }
+}
+
+## save as .xlsx
+write.xlsx2(x = dat_duration, file = "outputs/para_duration_singleComponents.xlsx")
+
+#### plot
+dat_duration$ID <- factor(dat_duration$ID)
+p <- dat_duration %>%
+  ggplot(aes(x=sender, y=duration / 60, color=PROLIFIC_PID)) +
+  geom_point() +
+  geom_jitter(width=0.15)+
+  theme(axis.text.x = element_text(angle = 90)) + theme(legend.position="none")
+p
+## save ggplot as PDF
+ggsave(filename = "outputs/durations_components.pdf", p)
+```
+
+
+
+
+Add variable "total time taken" (in minutes) to questionnaire data: 
+
+```{r prepare_data4, message = FALSE}
+questionnaire$total_min <- NA
+for(p in unique(questionnaire$PROLIFIC_PID)){
+  tmp <- dat_duration$duration[dat_duration$PROLIFIC_PID == p]
+  questionnaire$total_min[questionnaire$PROLIFIC_PID == p] <-   sum(tmp, na.rm = TRUE) / 60
+}
+```
+
+
+Add Prolific data to data set:
+
+```{r prepare_data5, message = FALSE}
+#### CAM Study
+prolific_CAM <- prolific_CAM[prolific_CAM$Participant.id %in% questionnaire_CAM$PROLIFIC_PID,]
+prolific_CAM <- prolific_CAM %>%
+  arrange(sapply(Participant.id, function(y) which(y == questionnaire_CAM$PROLIFIC_PID)))
+
+
+if(nrow(prolific_CAM) == nrow(questionnaire_CAM)){
+  print("prolific data sucessfully added - pre study (CAM)")
+  
+  questionnaire_CAM$socio_age <- prolific_CAM$Age
+  questionnaire_CAM$socio_sex <- prolific_CAM$Sex
+  questionnaire_CAM$socio_ethnicity <- prolific_CAM$Ethnicity.simplified
+  questionnaire_CAM$socio_student <- prolific_CAM$Student.status
+  questionnaire_CAM$socio_employment <- prolific_CAM$Employment.status
+  questionnaire_CAM$total_min_prolific <- prolific_CAM$Time.taken / 60
+}
+
+
+
+questionnaire_CAM[questionnaire_CAM == "DATA_EXPIRED"] <- NA
+questionnaire_CAM[questionnaire_CAM == ""] <- NA
+
+
+questionnaire_CAM$socio_age <- as.numeric(questionnaire_CAM$socio_age)
+
+
+## save questionnaire_CAM
+write.xlsx2(x = questionnaire_CAM, file = "outputs/questionnaire_CAM.xlsx")
+
+
+
+#### Main Study
+prolific <- prolific[prolific$Participant.id %in% questionnaire$PROLIFIC_PID,]
+prolific <- prolific %>%
+  arrange(sapply(Participant.id, function(y) which(y == questionnaire$PROLIFIC_PID)))
+
+
+if(nrow(prolific) == nrow(questionnaire)){
+  print("prolific data sucessfully added - Main Study")
+  
+  questionnaire$socio_age <- prolific$Age
+  questionnaire$socio_sex <- prolific$Sex
+  questionnaire$socio_ethnicity <- prolific$Ethnicity.simplified
+  questionnaire$socio_student <- prolific$Student.status
+  questionnaire$socio_employment <- prolific$Employment.status
+  questionnaire$total_min_prolific <- prolific$Time.taken / 60
+  ## all time outs to NA
+  questionnaire$total_min_prolific[questionnaire$total_min_prolific > 3000] <- NA
+
+  questionnaire[questionnaire == "DATA_EXPIRED"] <- NA
+  questionnaire[questionnaire == ""] <- NA
+  
+  questionnaire$socio_age <- as.numeric(questionnaire$socio_age)
+}
+
+
+```
+
+
+
+
+### fix single coding error and reverse negative scales
+
+Fix coding error in main survey:
+
+```{r prepare_data6, message = FALSE}
+# str_subset(string = colnames(questionnaire), pattern = "^accep.*gen$")
+# str_subset(string = colnames(questionnaire), pattern = "^accep.*genr$")
+colnames(questionnaire)[str_detect(string = colnames(questionnaire), pattern = "^accep.*02gen$")] <- "acceptability-02genr"
+colnames(questionnaire)[str_detect(string = colnames(questionnaire), pattern = "^accep.*03genr$")] <- "acceptability-03gen"
+# str_subset(string = colnames(questionnaire), pattern = "^accep.*gen$")
+# str_subset(string = colnames(questionnaire), pattern = "^accep.*genr$")
+```
+
+Reverse negative scales (used "psych::cor.plot" to check) for 3 scales:
+
+```{r prepare_data7, message = FALSE}
+# psych::cor.plot(r = cor(questionnaire[, str_detect(string = colnames(questionnaire),
+#                                                    pattern = "^acceptability")]
+#                         , use = "pairwise.complete.obs"),
+#                 upper = FALSE, xlas = 2, main = "Acceptability")
+
+
+#### Acceptability Scale
+for(v in str_subset(string = colnames(questionnaire), pattern = "^accep.*r$")){
+  # print(v)
+  questionnaire[,v] <- 7-questionnaire[,v]
+}
+
+#### Climate Change Concern
+for(v in str_subset(string = colnames(questionnaire), pattern = "^ClimateChangeConcern.*r$")){
+  # print(v)
+  questionnaire[,v] <- 7-questionnaire[,v]
+}
+
+#### HEXACO Scale
+for(v in str_subset(string = colnames(questionnaire), pattern = "^HEXACO.*r$")){
+  # print(v)
+  questionnaire[,v] <- 6-questionnaire[,v]
+}
+```
+
+
+
+## create multiple files (also paradata)
+
+
+Save single variables as Excel files for inspection:
+
+```{r output_data1, message = FALSE}
+#### save feedback on study as Excel file
+varsSingExcel <- "feedback_critic"
+# colnames(dat) %in% varsSingExcel
+write.xlsx2(x = data.frame(ID = dat[, "ID"][!is.na(dat[, varsSingExcel]) & dat[, varsSingExcel] != ""],
+                           feedback = dat[, varsSingExcel][!is.na(dat[, varsSingExcel]) & dat[, varsSingExcel] != ""]),
+            file = "outputs/feedback_criticStudy.xlsx")
+
+#### save open question as Excel file
+varsSingExcel <- "text_morallyRight"
+# colnames(dat) %in% varsSingExcel
+write.xlsx2(x = data.frame(ID = dat[, "ID"][!is.na(dat[, varsSingExcel]) & dat[, varsSingExcel] != ""],
+                           feedback = dat[, varsSingExcel][!is.na(dat[, varsSingExcel]) & dat[, varsSingExcel] != ""]),
+            file = "outputs/openQuestion_morallyRight.xlsx")
+```
+
+
+Save two types of paradata for inspection:
+
+**defocus events:**
+
+```{r output_data2, message = FALSE}
+vec_ID <- NULL
+vec_PROLIFIC_PID <- NULL
+vec_durationblur <- NULL
+vec_senderblur <- NULL
+
+for(i in 1:length(dat$para_defocuscount)){
+  if(!is.null(dat$para_defocuscount[[i]])){
+    if(is.null(vec_durationblur)){
+      vec_durationblur <- dat$para_defocuscount[[i]]$durationblur
+      vec_senderblur <- dat$para_defocuscount[[i]]$senderblur
+
+      vec_ID <- rep(x = dat$ID[i], times = length(dat$para_defocuscount[[i]]$durationblur))
+      vec_PROLIFIC_PID <- rep(x = questionnaire$PROLIFIC_PID[questionnaire$ID == dat$ID[i]],
+                              times = length(dat$para_defocuscount[[i]]$durationblur))
+
+    }else{
+      vec_durationblur <-c(vec_durationblur, dat$para_defocuscount[[i]]$durationblur)
+      vec_senderblur <- c(vec_senderblur, dat$para_defocuscount[[i]]$senderblur)
+
+      vec_ID <-c(vec_ID, rep(x = dat$ID[i], times = length(dat$para_defocuscount[[i]]$durationblur)))
+      vec_PROLIFIC_PID <- c(vec_PROLIFIC_PID, rep(x = questionnaire$PROLIFIC_PID[questionnaire$ID == dat$ID[i]],
+                                                  times = length(dat$para_defocuscount[[i]]$durationblur)))
+    }
+  }
+}
+
+para_defocus <- data.frame(ID = vec_ID,
+                           PROLIFIC_PID = vec_PROLIFIC_PID,
+                           durationblur = vec_durationblur, senderblur = vec_senderblur)
+
+write.xlsx2(x = para_defocus,
+            file = paste0("outputs/para_defocus", ".xlsx"))
+```
+
+
+**clicks on ESTA:**
+
+
+```{r output_data3, message = FALSE}
+vec_ID <- NULL
+vec_PROLIFIC_PID <- NULL
+vec_ET_tech <- NULL
+vec_countclicks <- NULL
+
+vec_senderESTA <- NULL
+vec_durationESTA <- NULL
+
+vec_senderDefinition <- NULL
+vec_durationDefinition <- NULL
+
+
+for(i in 1:nrow(dat)){
+  if(!is.na(dat$para_ET_tech[i])){
+    if(is.null(vec_ET_tech)){
+
+      vec_ID <- dat$ID[i]
+      vec_PROLIFIC_PID <- questionnaire$PROLIFIC_PID[questionnaire$ID == dat$ID[i]]
+      vec_ET_tech <- dat$para_ET_tech[i]
+      vec_countclicks <- dat$para_countclicks[i]
+
+      vec_senderESTA <- dat$sender[i-1]
+      vec_durationESTA <- dat$duration[i-1]
+
+      vec_senderDefinition <- dat$sender[i-2]
+      vec_durationDefinition <- dat$duration[i-2]
+
+    }else{
+      vec_ID <- c(vec_ID, dat$ID[i])
+      vec_PROLIFIC_PID <- c(vec_PROLIFIC_PID, questionnaire$PROLIFIC_PID[questionnaire$ID == dat$ID[i]])
+      vec_ET_tech <- c(vec_ET_tech, dat$para_ET_tech[i])
+      vec_countclicks <- c(vec_countclicks, dat$para_countclicks[i])
+
+      vec_senderESTA <- c(vec_senderESTA,  dat$sender[i-1])
+      vec_durationESTA <- c(vec_durationESTA, dat$duration[i-1])
+
+      vec_senderDefinition <- c(vec_senderDefinition,  dat$sender[i-2])
+      vec_durationDefinition <- c(vec_durationDefinition, dat$duration[i-2])
+    }
+  }
+}
+
+para_clicksDurationESTA <- data.frame(ID = vec_ID,
+                                      PROLIFIC_PID = vec_PROLIFIC_PID,
+                                      ethictheory = vec_ET_tech, clicks = vec_countclicks,
+                                      senderESTA = vec_senderESTA, durationESTA = vec_durationESTA,
+                                      senderDefinition = vec_senderDefinition, durationDefinition = vec_durationDefinition)
+
+
+
+write.xlsx2(x = para_clicksDurationESTA,
+            file = paste0("outputs/para_clicksDurationESTA", ".xlsx"))
+
+```
+
+
+## remove participants with insufficient effort responding (IER)
+
+insufficient effort responding: respondents provide careless or random responses to survey items
+
+### IER: set up dataset
+
+
+```{r IER_dataset}
+dat_IER <- data.frame(PROLIFIC_PID = questionnaire$PROLIFIC_PID)
+
+
+#### slow persons total duration
+dat_IER$slowTD <- 0
+
+out <- boxplot.stats(questionnaire$total_min)$out
+out_ind <- which(questionnaire$total_min %in% c(out))
+
+dat_IER$slowTD[dat_IER$PROLIFIC_PID %in% questionnaire$PROLIFIC_PID[out_ind]] <- 1
+
+
+
+#### slow persons single components
+vec_sender <- unique(dat_duration$sender)
+vec_sender <- sort(vec_sender)
+
+
+mat <- matrix(data = 0, nrow = nrow(questionnaire), ncol = length(vec_sender)+1)
+mat[,1] <- questionnaire$PROLIFIC_PID
+
+for(i in 1:length(vec_sender)){
+
+  tmp <- dat_duration[dat_duration$sender %in% vec_sender[i],]
+
+  if(!all(is.na(tmp$duration))){
+    ## identify outlier based on boxplot statistics
+    out <- boxplot.stats(tmp$duration)$out
+    out_ind <- which(tmp$duration %in% c(out))
+    mat[,i+1][mat[,1] %in% tmp[out_ind,]$PROLIFIC_PID] <- 1
+
+    # boxplot(tmp$duration,
+    #         ylab = "Duration",
+    #         main = vec_sender[i]
+    # )
+  }
+
+}
+
+dat_sender_durations <- as.data.frame(mat)
+colnames(dat_sender_durations) <- c("PROLIFIC_PID", vec_sender)
+
+dat_sender_durations[,vec_sender] <- lapply(dat_sender_durations[,vec_sender], as.numeric)
+# rowSums(dat_sender_durations[,vec_sender])
+
+
+tmp <- rowSums(dat_sender_durations[,vec_sender]) > 10
+dat_IER$slowSC <- 0
+dat_IER$slowSC[dat_IER$PROLIFIC_PID %in% dat_sender_durations$PROLIFIC_PID[tmp]] <- 1
+
+
+#### careless respondents based on
+# > intra-individual response variability
+# > zero SD (all answers equal)
+# > Mahalanobis distance (multivariate outliers)
+# > compute SD over rows
+
+rowVars <- function(x, na.rm=F) {
+  # Vectorised version of variance filter
+  rowSums((x - rowMeans(x, na.rm=na.rm))^2, na.rm=na.rm) / (ncol(x) - 1)
+}
+
+
+scales_regEX <- c("^acceptability",
+            "panas.*n$",
+            "panas.*p$",
+            "RiskBenefit.*b$",
+            "RiskBenefit.*r$",
+            "^trust",
+
+            "^certaintySAI",
+
+            "^ClimateChangeConcern",
+
+            "^TamperingWithNature",
+            "^MoralHarzardSAI",
+
+            "contractualist", "deontology", "hedonism", "relativist", "utilitarian", "virtue",
+
+            "^HEXACO-A", "^HEXACO-C", "^HEXACO-Emo", "^HEXACO-Ext", "^HEXACO-HH", "^HEXACO-OtE")
+
+
+
+
+mat_IIRV <- matrix(data = 0, nrow = nrow(questionnaire), ncol = length(scales_regEX)+1)
+mat_IIRV[,1] <- questionnaire$PROLIFIC_PID
+
+mat_zero <- matrix(data = 0, nrow = nrow(questionnaire), ncol = length(scales_regEX)+1)
+mat_zero[,1] <- questionnaire$PROLIFIC_PID
+
+mat_MD <- matrix(data = 0, nrow = nrow(questionnaire), ncol = length(scales_regEX)+1)
+mat_MD[,1] <- questionnaire$PROLIFIC_PID
+
+
+h = 2
+for(e in scales_regEX){
+  tmp <- questionnaire[, str_subset(string = colnames(questionnaire), pattern = e)]
+  tmp <- tmp[, str_subset(string = colnames(tmp), pattern = "^mean_", negate = TRUE)]
+
+  ## by intra-individual response variability
+  tmp_SD <- sqrt(rowVars(tmp))
+  out <- boxplot.stats(tmp_SD)$out
+  mat_IIRV[,h][mat_IIRV[,1] %in% questionnaire$PROLIFIC_PID[tmp_SD %in% out]] <- 1
+
+  ## zero SD (all answers equal)
+  mat_zero[,h][mat_zero[,1] %in% questionnaire$PROLIFIC_PID[tmp_SD == 0]] <- 1
+
+
+
+  ## by Mahalanobis distance (multivariate outliers)
+  tmp$mahal <- mahalanobis(tmp, colMeans(tmp), cov(tmp))
+  tmp$p_mahal <- pchisq(tmp$mahal, df=ncol(tmp)-2, lower.tail=FALSE)
+  mat_MD[,h][mat_MD[,1] %in% questionnaire$PROLIFIC_PID[tmp$p_mahal %in% tmp$p_mahal[tmp$p_mahal < .001]]] <- 1
+
+
+ h = h + 1
+}
+
+
+labels <- str_replace_all(string = scales_regEX, pattern = "\\W+", replacement = "")
+
+dat_IIRV <- as.data.frame(mat_IIRV)
+colnames(dat_IIRV) <- c("PROLIFIC_PID",
+                        labels)
+dat_zero <- as.data.frame(mat_zero)
+colnames(dat_zero) <- c("PROLIFIC_PID",
+                        labels)
+dat_MD <- as.data.frame(mat_MD)
+colnames(dat_MD) <- c("PROLIFIC_PID",
+                      labels)
+
+
+
+dat_IIRV[,labels] <- lapply(dat_IIRV[,labels], as.numeric)
+dat_zero[,labels] <- lapply(dat_zero[,labels], as.numeric)
+dat_MD[,labels] <- lapply(dat_MD[,labels], as.numeric)
+
+
+
+## ADD by intra-individual response variability
+# table(rowSums(dat_IIRV[,labels]))
+tmp <- rowSums(dat_IIRV[,labels]) >= 3
+dat_IER$IIRV <- 0
+dat_IER$IIRV[dat_IER$PROLIFIC_PID %in% dat_IIRV$PROLIFIC_PID[tmp]] <- 1
+
+## ADD zero SD (all answers equal)
+# table(rowSums(dat_zero[,labels]))
+tmp <- rowSums(dat_zero[,labels]) >= 7
+dat_IER$zero <- 0
+dat_IER$zero[dat_IER$PROLIFIC_PID %in% dat_zero$PROLIFIC_PID[tmp]] <- 1
+
+
+## ADD by Mahalanobis distance (multivariate outliers)
+# table(rowSums(dat_MD[,labels]))
+tmp <- rowSums(dat_MD[,labels]) >= 3
+dat_IER$MD <- 0
+dat_IER$MD[dat_IER$PROLIFIC_PID %in% dat_MD$PROLIFIC_PID[tmp]] <- 1
+```
+
+
+
+### IER: latent class analysis
+
+run LCA: 
+
+```{r IER_LCA}
+if(runMplus){
+  setwd("LCA IER")
+
+    LCA_IER_dat <- dat_IER[,2:6]
+  prepareMplusData(df = LCA_IER_dat, filename = "test.dat")
+
+
+  l = 1
+  list_IER <- list()
+  for(i in 2:4){
+    print(i)
+
+    numClasses <- i
+
+    LCA_ESTA  <- mplusObject(
+
+      TITLE = paste0("IER Latent Class Analysis", " c=", numClasses),
+
+      VARIABLE =paste0("
+  usevariables = slowTD slowSC IIRV zero MD;
+  categorical  = slowTD slowSC IIRV zero MD;
+  classes      = c(", numClasses, ")"),
+
+      ANALYSIS =
+        "
+    Type=mixture; ! LCA analysis
+    STARTS= 500 100;
+    !LRTstarts=0 0 300 20;
+  ",
+
+      PLOT =
+        "
+    type = plot3;
+    series is slowTD(1) slowSC(2) IIRV(3) zero(4) MD(5);
+  ",
+
+      SAVEDATA = paste0("file = lca_", numClasses, ".txt ;
+    save = cprob;
+    format = free;
+  "),
+
+      OUTPUT = "tech11 tech14;", rdata = LCA_IER_dat)
+
+
+    list_IER[[l]] <- mplusModeler(LCA_ESTA,
+                                        modelout = paste0("lca_IER_", numClasses, ".inp"),
+                                        run = 1L)
+
+    l = l + 1
+  }
+  
+  # comment out to avoid overwriting LCA outputs
+  saveRDS(object = list_IER, file = "list_IER.RData")
+
+  setwd("..")
+
+
+}else{
+  list_IER <- readRDS("LCA IER/list_IER.RData")
+}
+
+```
+
+get fit statistics LCA: 
+
+```{r IER_LCA_fitstatistics}
+getLCAfitstatistics(listMplusOutput = list_IER)
+```
+
+
+> we chose 2 class solution as the best model and renamed "lca_2" to "lca_2_IER"
+
+
+### IER: remove participants
+
+21 participants are removed - remaining dataset 579: 
+
+```{r IER_remove}
+questionnaire$classes_IER <- read.table(file = "LCA IER/lca_2_IER.txt")[,8]
+table(questionnaire$classes_IER)
+questionnaire <- questionnaire[questionnaire$classes_IER == 1, ]
+questionnaire$classes_IER <- NULL
+```
+
+
+
+
+
+## compute average scores over scales
+
+Remark: scale means of single variables is later overwritten, because single variables will be deleted (see later)
+
+```{r scale_means}
+## Mixed
+scales <- c("acceptability",
+            "ClimateChangeConcern",
+            "certaintySAI",
+            "TamperingWithNature",
+            "MoralHarzardSAI")
+for(e in scales){
+  questionnaire[[paste0("mean_", e)]] <-
+    rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = paste0("^", e))])
+}
+
+questionnaire[[paste0("mean_", "emoNegative")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "panas.*n$")])
+
+questionnaire[[paste0("mean_", "emoPositive")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "panas.*p$")])
+
+questionnaire[[paste0("mean_", "benefits")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "RiskBenefit.*b$")])
+
+questionnaire[[paste0("mean_", "risks")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "RiskBenefit.*r$")])
+
+questionnaire[[paste0("mean_", "trust")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^trust")])
+
+## ESTA
+scales <- c("contractualist", "deontology", "hedonism", "relativist", "utilitarian", "virtue")
+for(e in scales){
+  questionnaire[[paste0("mean_", e)]]<-
+    rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = paste0("^", e))])
+}
+
+## HEXACO
+questionnaire[[paste0("mean_", "HEXACOA")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^HEXACO-A")])
+questionnaire[[paste0("mean_", "HEXACOC")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^HEXACO-C")])
+questionnaire[[paste0("mean_", "HEXACOEmo")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^HEXACO-Emo")])
+questionnaire[[paste0("mean_", "HEXACOHH")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^HEXACO-HH")])
+questionnaire[[paste0("mean_", "HEXACOOtE")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^HEXACO-OtE")])
+questionnaire[[paste0("mean_", "HEXACOExt")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^HEXACO-Ext")])
+
+```
+
+
+
+## remove single items
+
+justified by multiple analyses in the exploratory factor analysis and confirmatory factor analysis we removed by substantive and statistical reasons single variables from the data set (see article). for practical reasons analysis including the removed variables are not shown here
+
+```{r removedVariables}
+#### from acceptability
+questionnaire$`acceptability-06genOwn` <- NULL
+questionnaire$`acceptability-07genOwnr` <- NULL
+
+#### from positive affect
+questionnaire$`panas-06p` <- NULL
+
+#### from trust
+questionnaire$`trust-08m` <- NULL
+questionnaire$`trust-09m` <- NULL
+questionnaire$`trust-10m` <- NULL
+questionnaire$`trust-11m` <- NULL
+```
+
+
+
+## re-compute average scores over affected scales
+
+repeat calculation of the mean values for the affected scales:
+
+
+```{r scale_means2}
+## Mixed
+scales <- c("acceptability")
+for(e in scales){
+  questionnaire[[paste0("mean_", e)]] <-
+    rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = paste0("^", e))])
+}
+
+questionnaire[[paste0("mean_", "emoPositive")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "panas.*p$")])
+
+questionnaire[[paste0("mean_", "trust")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), pattern = "^trust")])
+
+
+## baseline affect
+questionnaire[[paste0("mean_", "affImgAffect")]] <-
+  rowMeans(questionnaire[, str_subset(string = colnames(questionnaire), 
+                                              pattern = "^affImgAffect")], na.rm = TRUE)
+```
+
+
+## save final questionnaire
+
+
+```{r save_questionnaire}
+## as .xslx
+write.xlsx2(x = questionnaire,
+            file = paste0("outputs/questionnaire", ".xlsx"))
+## as R object
+saveRDS(questionnaire, file = "outputs/questionnaire.rds")
+
+dim(questionnaire)
+glimpse(questionnaire)
+```

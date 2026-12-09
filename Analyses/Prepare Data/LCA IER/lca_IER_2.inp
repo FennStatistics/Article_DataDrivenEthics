@@ -1,0 +1,30 @@
+TITLE:
+IER Latent Class Analysis c=2
+DATA:
+FILE = "lca_IER_2_713627a270fbb83f6759a043221dbe35.dat";
+ 
+VARIABLE:
+NAMES = slowTD slowSC IIRV zero MD; 
+ MISSING=.;
+ 
+  usevariables = slowTD slowSC IIRV zero MD;
+  categorical  = slowTD slowSC IIRV zero MD;
+  classes      = c(2)
+ANALYSIS:
+
+    Type=mixture; ! LCA analysis
+    STARTS= 500 100;
+    !LRTstarts=0 0 300 20;
+  
+OUTPUT:
+tech11 tech14;
+SAVEDATA:
+file = lca_2.txt ;
+    save = cprob;
+    format = free;
+  
+PLOT:
+
+    type = plot3;
+    series is slowTD(1) slowSC(2) IIRV(3) zero(4) MD(5);
+  

@@ -1,0 +1,631 @@
+Mplus VERSION 8.6
+MUTHEN & MUTHEN
+09/25/2023  11:37 AM
+
+INPUT INSTRUCTIONS
+
+  TITLE:
+  IER Latent Class Analysis c=4
+  DATA:
+  FILE = "lca_IER_2_713627a270fbb83f6759a043221dbe35.dat";
+
+  VARIABLE:
+  NAMES = slowTD slowSC IIRV zero MD;
+   MISSING=.;
+
+    usevariables = slowTD slowSC IIRV zero MD;
+    categorical  = slowTD slowSC IIRV zero MD;
+    classes      = c(4)
+  ANALYSIS:
+
+      Type=mixture; ! LCA analysis
+      STARTS= 500 100;
+      !LRTstarts=0 0 300 20;
+
+  OUTPUT:
+  tech11 tech14;
+  SAVEDATA:
+  file = lca_4.txt ;
+      save = cprob;
+      format = free;
+
+  PLOT:
+
+      type = plot3;
+      series is slowTD(1) slowSC(2) IIRV(3) zero(4) MD(5);
+
+
+
+
+INPUT READING TERMINATED NORMALLY
+
+
+
+
+IER Latent Class Analysis c=4
+
+SUMMARY OF ANALYSIS
+
+Number of groups                                                 1
+Number of observations                                         600
+
+Number of dependent variables                                    5
+Number of independent variables                                  0
+Number of continuous latent variables                            0
+Number of categorical latent variables                           1
+
+Observed dependent variables
+
+  Binary and ordered categorical (ordinal)
+   SLOWTD      SLOWSC      IIRV        ZERO        MD
+
+Categorical latent variables
+   C
+
+
+Estimator                                                      MLR
+Information matrix                                        OBSERVED
+Optimization Specifications for the Quasi-Newton Algorithm for
+Continuous Outcomes
+  Maximum number of iterations                                 100
+  Convergence criterion                                  0.100D-05
+Optimization Specifications for the EM Algorithm
+  Maximum number of iterations                                 500
+  Convergence criteria
+    Loglikelihood change                                 0.100D-06
+    Relative loglikelihood change                        0.100D-06
+    Derivative                                           0.100D-05
+Optimization Specifications for the M step of the EM Algorithm for
+Categorical Latent variables
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-05
+  Basis for M step termination                           ITERATION
+Optimization Specifications for the M step of the EM Algorithm for
+Censored, Binary or Ordered Categorical (Ordinal), Unordered
+Categorical (Nominal) and Count Outcomes
+  Number of M step iterations                                    1
+  M step convergence criterion                           0.100D-05
+  Basis for M step termination                           ITERATION
+  Maximum value for logit thresholds                            15
+  Minimum value for logit thresholds                           -15
+  Minimum expected cell size for chi-square              0.100D-01
+Maximum number of iterations for H1                           2000
+Convergence criterion for H1                             0.100D-03
+Optimization algorithm                                         EMA
+Random Starts Specifications
+  Number of initial stage random starts                        500
+  Number of final stage optimizations                          100
+  Number of initial stage iterations                            10
+  Initial stage convergence criterion                    0.100D+01
+  Random starts scale                                    0.500D+01
+  Random seed for generating random starts                       0
+Link                                                         LOGIT
+
+Input data file(s)
+  lca_IER_2_713627a270fbb83f6759a043221dbe35.dat
+Input data format  FREE
+
+
+SUMMARY OF DATA
+
+     Number of missing data patterns             1
+     Number of y missing data patterns           0
+     Number of u missing data patterns           1
+
+
+COVARIANCE COVERAGE OF DATA
+
+Minimum covariance coverage value   0.100
+
+
+UNIVARIATE PROPORTIONS AND COUNTS FOR CATEGORICAL VARIABLES
+
+    SLOWTD
+      Category 1    0.968          581.000
+      Category 2    0.032           19.000
+    SLOWSC
+      Category 1    0.958          575.000
+      Category 2    0.042           25.000
+    IIRV
+      Category 1    0.965          579.000
+      Category 2    0.035           21.000
+    ZERO
+      Category 1    0.937          562.000
+      Category 2    0.063           38.000
+    MD
+      Category 1    0.940          564.000
+      Category 2    0.060           36.000
+
+
+RANDOM STARTS RESULTS RANKED FROM THE BEST TO THE WORST LOGLIKELIHOOD VALUES
+
+Final stage loglikelihood values at local maxima, seeds, and initial stage start numbers:
+
+            -491.257  303634           169
+            -491.257  436460           89
+            -491.257  414828           322
+            -491.257  443442           380
+            -491.257  316165           299
+            -491.257  407108           366
+            -491.257  387701           275
+            -491.257  797594           234
+            -491.257  850840           232
+            -491.257  226322           478
+            -491.257  59674            240
+            -491.257  939709           112
+            -491.257  662718           460
+            -491.257  931874           141
+            -491.257  156536           245
+            -491.257  699554           427
+            -491.257  478421           311
+            -491.257  485256           371
+            -491.257  253358           2
+            -491.521  376411           473
+            -491.521  765392           382
+            -491.521  669634           335
+            -491.521  30098            209
+            -491.521  484687           306
+            -491.521  714997           399
+            -491.521  188498           258
+            -491.523  395754           388
+            -491.523  366706           29
+            -491.523  798821           423
+            -491.523  648555           113
+            -491.523  636396           168
+            -491.523  829540           324
+            -491.584  476498           179
+            -491.612  273992           349
+            -491.766  49221            254
+            -491.977  329127           185
+            -491.977  918558           412
+            -492.096  533738           11
+            -492.235  887580           493
+            -492.326  534864           307
+            -492.573  802682           419
+            -492.573  292884           103
+            -493.270  263221           447
+
+57 perturbed starting value run(s) did not converge or were rejected in the third stage.
+
+
+
+THE BEST LOGLIKELIHOOD VALUE HAS BEEN REPLICATED.  RERUN WITH AT LEAST TWICE THE
+RANDOM STARTS TO CHECK THAT THE BEST LOGLIKELIHOOD IS STILL OBTAINED AND REPLICATED.
+
+     IN THE OPTIMIZATION, ONE OR MORE LOGIT THRESHOLDS APPROACHED EXTREME VALUES
+     OF -15.000 AND 15.000 AND WERE FIXED TO STABILIZE MODEL ESTIMATION.  THESE
+     VALUES IMPLY PROBABILITIES OF 0 AND 1.  IN THE MODEL RESULTS SECTION, THESE
+     PARAMETERS HAVE 0 STANDARD ERRORS AND 999 IN THE Z-SCORE AND P-VALUE COLUMNS.
+
+
+
+
+THE MODEL ESTIMATION TERMINATED NORMALLY
+
+
+
+MODEL FIT INFORMATION
+
+Number of Free Parameters                       23
+
+Loglikelihood
+
+          H0 Value                        -491.257
+          H0 Scaling Correction Factor      0.9906
+            for MLR
+
+Information Criteria
+
+          Akaike (AIC)                    1028.513
+          Bayesian (BIC)                  1129.643
+          Sample-Size Adjusted BIC        1056.624
+            (n* = (n + 2) / 24)
+
+Chi-Square Test of Model Fit for the Binary and Ordered Categorical
+(Ordinal) Outcomes
+
+          Pearson Chi-Square
+
+          Value                              2.987
+          Degrees of Freedom                     8
+          P-Value                           0.9352
+
+          Likelihood Ratio Chi-Square
+
+          Value                              3.789
+          Degrees of Freedom                     8
+          P-Value                           0.8756
+
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASSES
+BASED ON THE ESTIMATED MODEL
+
+    Latent
+   Classes
+
+       1         33.14325          0.05524
+       2         10.76630          0.01794
+       3         16.99984          0.02833
+       4        539.09061          0.89848
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASSES
+BASED ON ESTIMATED POSTERIOR PROBABILITIES
+
+    Latent
+   Classes
+
+       1         33.14325          0.05524
+       2         10.76630          0.01794
+       3         16.99984          0.02833
+       4        539.09061          0.89848
+
+
+FINAL CLASS COUNTS AND PROPORTIONS FOR THE LATENT CLASSES
+BASED ON THEIR MOST LIKELY LATENT CLASS MEMBERSHIP
+
+Class Counts and Proportions
+
+    Latent
+   Classes
+
+       1               23          0.03833
+       2               18          0.03000
+       3               17          0.02833
+       4              542          0.90333
+
+
+CLASSIFICATION QUALITY
+
+     Entropy                         0.966
+
+
+Average Latent Class Probabilities for Most Likely Latent Class Membership (Row)
+by Latent Class (Column)
+
+           1        2        3        4
+
+    1   1.000    0.000    0.000    0.000
+    2   0.402    0.598    0.000    0.000
+    3   0.000    0.000    1.000    0.000
+    4   0.005    0.000    0.000    0.995
+
+
+Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+           1        2        3        4
+
+    1   0.694    0.218    0.000    0.088
+    2   0.000    1.000    0.000    0.000
+    3   0.000    0.000    1.000    0.000
+    4   0.000    0.000    0.000    1.000
+
+
+Logits for the Classification Probabilities for the Most Likely Latent Class Membership (Column)
+by Latent Class (Row)
+
+              1        2        3        4
+
+    1      2.067    0.911  -11.383    0.000
+    2      0.000   13.816    0.000    0.000
+    3      0.000    0.000   13.816    0.000
+    4    -13.816  -13.816  -13.816    0.000
+
+
+MODEL RESULTS
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+Latent Class 1
+
+ Thresholds
+    SLOWTD$1          15.000      0.000    999.000    999.000
+    SLOWSC$1          15.000      0.000    999.000    999.000
+    IIRV$1            -0.548      0.693     -0.791      0.429
+    ZERO$1             1.393      0.495      2.816      0.005
+    MD$1              -1.160      0.513     -2.260      0.024
+
+Latent Class 2
+
+ Thresholds
+    SLOWTD$1           1.478      0.944      1.565      0.118
+    SLOWSC$1           2.279      1.108      2.056      0.040
+    IIRV$1            15.000      0.000    999.000    999.000
+    ZERO$1            15.000      0.000    999.000    999.000
+    MD$1             -15.000      0.000    999.000    999.000
+
+Latent Class 3
+
+ Thresholds
+    SLOWTD$1         -15.000      0.000    999.000    999.000
+    SLOWSC$1          -0.357      0.493     -0.724      0.469
+    IIRV$1            15.000      0.000    999.000    999.000
+    ZERO$1             2.015      0.753      2.677      0.007
+    MD$1              15.000      0.000    999.000    999.000
+
+Latent Class 4
+
+ Thresholds
+    SLOWTD$1          15.000      0.000    999.000    999.000
+    SLOWSC$1           3.625      0.271     13.381      0.000
+    IIRV$1            15.000      0.000    999.000    999.000
+    ZERO$1             2.853      0.192     14.856      0.000
+    MD$1              15.000      0.000    999.000    999.000
+
+Categorical Latent Variables
+
+ Means
+    C#1               -2.789      0.286     -9.751      0.000
+    C#2               -3.913      0.584     -6.698      0.000
+    C#3               -3.457      0.246    -14.029      0.000
+
+
+QUALITY OF NUMERICAL RESULTS
+
+     Condition Number for the Information Matrix              0.983E-02
+       (ratio of smallest to largest eigenvalue)
+
+
+RESULTS IN PROBABILITY SCALE
+
+                                                    Two-Tailed
+                    Estimate       S.E.  Est./S.E.    P-Value
+
+Latent Class 1
+
+ SLOWTD
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+ SLOWSC
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+ IIRV
+    Category 1         0.366      0.161      2.278      0.023
+    Category 2         0.634      0.161      3.940      0.000
+ ZERO
+    Category 1         0.801      0.079     10.161      0.000
+    Category 2         0.199      0.079      2.523      0.012
+ MD
+    Category 1         0.239      0.093      2.559      0.011
+    Category 2         0.761      0.093      8.162      0.000
+
+Latent Class 2
+
+ SLOWTD
+    Category 1         0.814      0.143      5.701      0.000
+    Category 2         0.186      0.143      1.301      0.193
+ SLOWSC
+    Category 1         0.907      0.093      9.714      0.000
+    Category 2         0.093      0.093      0.995      0.320
+ IIRV
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+ ZERO
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+ MD
+    Category 1         0.000      0.000      0.000      1.000
+    Category 2         1.000      0.000      0.000      1.000
+
+Latent Class 3
+
+ SLOWTD
+    Category 1         0.000      0.000      0.000      1.000
+    Category 2         1.000      0.000      0.000      1.000
+ SLOWSC
+    Category 1         0.412      0.119      3.450      0.001
+    Category 2         0.588      0.119      4.928      0.000
+ IIRV
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+ ZERO
+    Category 1         0.882      0.078     11.291      0.000
+    Category 2         0.118      0.078      1.506      0.132
+ MD
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+
+Latent Class 4
+
+ SLOWTD
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+ SLOWSC
+    Category 1         0.974      0.007    142.157      0.000
+    Category 2         0.026      0.007      3.790      0.000
+ IIRV
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+ ZERO
+    Category 1         0.945      0.010     95.470      0.000
+    Category 2         0.055      0.010      5.509      0.000
+ MD
+    Category 1         1.000      0.000      0.000      1.000
+    Category 2         0.000      0.000      0.000      1.000
+
+
+LATENT CLASS INDICATOR ODDS RATIOS FOR THE LATENT CLASSES
+
+                                                95% C.I.
+                    Estimate       S.E.  Lower 2.5% Upper 2.5%
+
+Latent Class 1 Compared to Latent Class 2
+
+ SLOWTD
+    Category > 1       0.000      0.000      0.000      0.000
+ SLOWSC
+    Category > 1       0.000      0.000      0.000      0.000
+ IIRV
+    Category > 1   *********      0.000  *********  *********
+ ZERO
+    Category > 1   *********      0.000  *********  *********
+ MD
+    Category > 1       0.000      0.000      0.000      0.000
+
+Latent Class 1 Compared to Latent Class 3
+
+ SLOWTD
+    Category > 1       0.000      0.000      0.000      0.000
+ SLOWSC
+    Category > 1       0.000      0.000      0.000      0.000
+ IIRV
+    Category > 1   *********      0.000  *********  *********
+ ZERO
+    Category > 1       1.862      1.677      0.319     10.884
+ MD
+    Category > 1   *********      0.000  *********  *********
+
+Latent Class 1 Compared to Latent Class 4
+
+ SLOWTD
+    Category > 1       1.000      0.000      1.000      1.000
+ SLOWSC
+    Category > 1       0.000      0.000      0.000      0.000
+ IIRV
+    Category > 1   *********      0.000  *********  *********
+ ZERO
+    Category > 1       4.303      2.313      1.500     12.342
+ MD
+    Category > 1   *********      0.000  *********  *********
+
+Latent Class 2 Compared to Latent Class 3
+
+ SLOWTD
+    Category > 1       0.000      0.000      0.000      0.000
+ SLOWSC
+    Category > 1       0.072      0.087      0.007      0.772
+ IIRV
+    Category > 1       1.000      0.000      1.000      1.000
+ ZERO
+    Category > 1       0.000      0.000      0.000      0.000
+ MD
+    Category > 1   *********      0.000  *********  *********
+
+Latent Class 2 Compared to Latent Class 4
+
+ SLOWTD
+    Category > 1   *********      0.000  *********  *********
+ SLOWSC
+    Category > 1       3.840      4.377      0.411     35.861
+ IIRV
+    Category > 1       1.000      0.000      1.000      1.000
+ ZERO
+    Category > 1       0.000      0.000      0.000      0.000
+ MD
+    Category > 1   *********      0.000  *********  *********
+
+Latent Class 3 Compared to Latent Class 4
+
+ SLOWTD
+    Category > 1   *********      0.000  *********  *********
+ SLOWSC
+    Category > 1      53.582     30.132     17.797    161.324
+ IIRV
+    Category > 1       1.000      0.000      1.000      1.000
+ ZERO
+    Category > 1       2.311      1.795      0.504     10.594
+ MD
+    Category > 1       1.000      0.000      1.000      1.000
+
+
+TECHNICAL 11 OUTPUT
+
+     Random Starts Specifications for the k-1 Class Analysis Model
+        Number of initial stage random starts                 500
+        Number of final stage optimizations                   100
+
+
+
+     VUONG-LO-MENDELL-RUBIN LIKELIHOOD RATIO TEST FOR 3 (H0) VERSUS 4 CLASSES
+
+          H0 Loglikelihood Value                         -493.204
+          2 Times the Loglikelihood Difference              3.896
+          Difference in the Number of Parameters                6
+          Mean                                             -2.946
+          Standard Deviation                                5.004
+          P-Value                                          0.0166
+
+     LO-MENDELL-RUBIN ADJUSTED LRT TEST
+
+          Value                                             3.797
+          P-Value                                          0.0177
+
+
+TECHNICAL 14 OUTPUT
+
+     Random Starts Specifications for the k-1 Class Analysis Model
+        Number of initial stage random starts                 500
+        Number of final stage optimizations                   100
+
+     Random Starts Specification for the k-1 Class Model for Generated Data
+        Number of initial stage random starts                   0
+        Number of final stage optimizations for the
+           initial stage random starts                          0
+     Random Starts Specification for the k Class Model for Generated Data
+        Number of initial stage random starts                  40
+        Number of final stage optimizations                     8
+     Number of bootstrap draws requested                   Varies
+
+
+     PARAMETRIC BOOTSTRAPPED LIKELIHOOD RATIO TEST FOR 3 (H0) VERSUS 4 CLASSES
+
+          H0 Loglikelihood Value                         -493.204
+          2 Times the Loglikelihood Difference              3.896
+          Difference in the Number of Parameters                6
+          Approximate P-Value                              0.2667
+          Successful Bootstrap Draws                           15
+
+
+PLOT INFORMATION
+
+The following plots are available:
+
+  Histograms (sample values)
+  Scatterplots (sample values)
+  Sample proportions and estimated probabilities
+
+SAVEDATA INFORMATION
+
+
+  Save file
+    lca_4.txt
+
+  Order of variables
+
+    SLOWTD
+    SLOWSC
+    IIRV
+    ZERO
+    MD
+    CPROB1
+    CPROB2
+    CPROB3
+    CPROB4
+    C
+
+  Save file format           Free
+
+  Save file record length    10000
+
+  Save missing symbol        *
+
+
+     Beginning Time:  11:37:01
+        Ending Time:  11:37:07
+       Elapsed Time:  00:00:06
+
+
+
+MUTHEN & MUTHEN
+3463 Stoner Ave.
+Los Angeles, CA  90066
+
+Tel: (310) 391-9971
+Fax: (310) 391-8971
+Web: www.StatModel.com
+Support: Support@StatModel.com
+
+Copyright (c) 1998-2021 Muthen & Muthen

@@ -1,0 +1,108 @@
+---
+title: "Open Text Analyses - create wordclouds"
+author: "Julius Fenn"
+date: "`r Sys.Date()`"
+output:
+  pdf_document:
+    toc: yes
+  html_document:
+    toc: yes
+    theme: united
+---
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Load packages, data files and self-written functions
+
+## load packages
+
+```{r load_packages, message = FALSE}
+require(pacman)
+p_load('tidyverse', 'xlsx', 'wordcloud', 'stopwords', "tm")
+```
+
+## load, prepeare data marked passages
+
+**load**
+
+```{r load_data, message = FALSE}
+firstCoding <- xlsx::read.xlsx2(file = "data/MarkedPassages.xlsx", sheetIndex = 1)
+secondCoding <- xlsx::read.xlsx2(file = "data/MarkedPassages_second.xlsx", sheetIndex = 1)
+```
+
+
+**merge**
+
+```{r merge_data, message = FALSE}
+markedPassages <- rbind(firstCoding, secondCoding)
+markedPassages$X. <- NULL
+```
+
+
+**remove stopwords, prepare text**
+
+```{r prepare_data, message = FALSE}
+# to lower
+markedPassages$Marked.Text <- tolower(x = markedPassages$Marked.Text)
+
+# remove stopwords
+tmp_stopwords <- stopwords::stopwords("en", source = "snowball")
+tmp_stopwords <- tmp_stopwords[!tmp_stopwords %in% c("other", "all", "not", "only")] # adjust
+
+for(i in 1:nrow(markedPassages)){
+  tmp_text <- str_split(string = markedPassages$Marked.Text[i], pattern = " ")
+  tmp_text <- stringr::str_replace_all(string = tmp_text[[1]], pattern = paste0("^", tmp_stopwords, "$", collapse = "|"), '')
+  tmp_text <- paste0(tmp_text[tmp_text != ""], collapse = " ")
+
+  markedPassages$Marked.Text[i] <- tmp_text
+}
+```
+
+
+
+# Create wordclouds
+
+Remark: only words with frequency three or higher will be plotted
+
+## Emergency Case
+
+```{r, warning=FALSE}
+sum(markedPassages$Category.Title == "Emergency Case")
+
+wordcloud(
+  markedPassages$Marked.Text[markedPassages$Category.Title == "Emergency Case"],
+  random.order = FALSE,
+  max.words = 200,
+  min.freq = 3
+)
+```
+
+
+## Informed Consent
+
+```{r, warning=FALSE}
+sum(markedPassages$Category.Title == "Informed Consent")
+
+wordcloud(
+  markedPassages$Marked.Text[markedPassages$Category.Title == "Informed Consent"],
+  random.order = FALSE,
+  max.words = 200,
+  min.freq = 3
+)
+```
+
+## Lesser-evil
+
+```{r, warning=FALSE}
+sum(markedPassages$Category.Title == "Lesser-evil")
+
+wordcloud(
+  markedPassages$Marked.Text[markedPassages$Category.Title == "Lesser-evil"],
+  random.order = FALSE,
+  max.words = 200,
+  min.freq = 3
+)
+```

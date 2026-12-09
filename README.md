@@ -6,16 +6,23 @@ by Julius Fenn, Michael Gorki, Philipp Höfele, Louisa Estadieu, Christophe Bech
 
 This repository provides the open **study files, materials and analysis pipelines** accompanying the article.
 
-*Summary of the article, methodology and key findings to be added.*
+## Summary
+Limiting global warming to 1.5 °C has intensified interest in climate engineering technologies such as Stratospheric Aerosol Injection (SAI). This study investigates whether laypersons' ethical reasoning about SAI can be empirically identified. Using a multi-method design, we combined **Cognitive-Affective Maps (CAMs; N = 58)** and **open-ended text responses (N = 579)**, analysed them with network analyses and qualitative content analysis along twenty ethical arguments, and used a **Large Language Model** (Llama-3.1-70B-Instruct) to synthesize lay perspectives and compare them with formal ethical definitions. Results revealed diverse ethical considerations, including governance, risk, equitable deployment and emergency use. In contrast to the formal definitions, lay participants foregrounded practical implications, social trust and personal experience.
+
+All participant IDs in this repository are pseudonymized.
 
 ## Folders
-- [Online Study Files](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Online%20Study%20Files) - Contains the online study files.
+- [Online Study Files](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Online%20Study%20Files) - Reference to the original online study (files on OSF).
 - [Analyses](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses) - Contains the analysis files (R / R Markdown and Python / Jupyter notebooks):
   - [Prepare Data](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses/Prepare%20Data)
   - [Cognitive-Affective Maps](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses/Cognitive-Affective%20Maps)
   - [Open Text](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses/Open%20Text)
   - [Large Language Models](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses/Large%20Language%20Models)
-- [Materials](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Materials) - Contains supplementary materials (e.g., scenario text, coding guidelines, aggregated CAM).
+- [Materials](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Materials) - Contains supplementary materials:
+  - [Scenario Text SAI](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Materials/Scenario%20Text%20SAI)
+  - [Coding Guidelines](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Materials/Coding%20Guidelines)
+  - [Supplementary Article](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Materials/Supplementary%20Article) (aggregated CAM, word list, network representation, LLM tables)
+  - [Figures](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Materials/Figures)
 
 Folder-level notes: [Analyses/readme.md](Analyses/readme.md), [Materials/readme.md](Materials/readme.md), [Online Study Files/readme.md](Online%20Study%20Files/readme.md).
 

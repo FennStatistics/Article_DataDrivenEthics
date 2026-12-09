@@ -12,7 +12,7 @@ Limiting global warming to 1.5 °C has intensified interest in climate engineeri
 All participant IDs in this repository are pseudonymized.
 
 ## Folders
-- [Online Study Files](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Online%20Study%20Files) - Reference to the original online study (files on OSF).
+- [Online Study Files](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Online%20Study%20Files) - lab.js/JATOS files of the online survey (Step II), incl. the informed consent form.
 - [Analyses](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses) - Contains the analysis files (R / R Markdown and Python / Jupyter notebooks):
   - [Prepare Data](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses/Prepare%20Data)
   - [Cognitive-Affective Maps](https://github.com/FennStatistics/Article_DataDrivenEthics/tree/main/Analyses/Cognitive-Affective%20Maps)

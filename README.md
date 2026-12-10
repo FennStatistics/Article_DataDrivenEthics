@@ -2,7 +2,7 @@
 
 by Julius Fenn, Michael Gorki, Philipp Höfele, Louisa Estadieu, Christophe Becht, Lars Kulbe, Johannes Gekeler, Andrea Kiesel
 
-[![DOI](https://zenodo.org/badge/github/1489756729.svg)](https://doi.org/10.5281/zenodo.25050560)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25050560.svg)](https://doi.org/10.5281/zenodo.25050560)
 
 ---
 

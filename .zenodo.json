@@ -1,0 +1,66 @@
+{
+  "title": "Data, materials and analysis code for: Lay Ethical Reasoning about Climate Engineering Centers on Emergency Use, Global Consent, and Unpredictable Side Effects: Evidence from Stratospheric Aerosol Injection",
+  "upload_type": "dataset",
+  "description": "<p>Study files, materials, data and analysis pipelines accompanying the article \"Lay Ethical Reasoning about Climate Engineering Centers on Emergency Use, Global Consent, and Unpredictable Side Effects: Evidence from Stratospheric Aerosol Injection\" (submitted to Frontiers in Climate).</p><p>The study investigates whether laypersons' ethical reasoning about Stratospheric Aerosol Injection (SAI) can be identified empirically. It combines Cognitive-Affective Maps (N = 58) and open-ended text responses (N = 579), analyzed with network analyses and a deductive qualitative content analysis along 21 ethical arguments, and uses a large language model (Llama-3.1-70B-Instruct) to synthesize lay perspectives and compare them with formal definitions of the ethical arguments. The data stem from a previously published study (Fenn et al., 2023, PLOS Climate).</p><p>Contents: online study files (lab.js / JATOS, including the informed consent form), analysis scripts (R / R Markdown, Python / Jupyter) with outputs, including the prompts, settings, inputs and outputs of the language model, and supplementary materials (scenario text, coding guidelines, aggregated CAM, network representations, figures). All participant IDs are pseudonymized.</p>",
+  "creators": [
+    {
+      "name": "Fenn, Julius",
+      "affiliation": "University of Freiburg"
+    },
+    {
+      "name": "Gorki, Michael",
+      "affiliation": "University of Freiburg"
+    },
+    {
+      "name": "Höfele, Philipp",
+      "affiliation": "University of Freiburg"
+    },
+    {
+      "name": "Estadieu, Louisa",
+      "affiliation": "University of Freiburg; ETH Zürich"
+    },
+    {
+      "name": "Becht, Christophe",
+      "affiliation": "University of Freiburg"
+    },
+    {
+      "name": "Kulbe, Lars",
+      "affiliation": "University of Freiburg"
+    },
+    {
+      "name": "Gekeler, Johannes",
+      "affiliation": "University of Freiburg"
+    },
+    {
+      "name": "Kiesel, Andrea",
+      "affiliation": "University of Freiburg"
+    }
+  ],
+  "license": "gpl-3.0-only",
+  "access_right": "open",
+  "version": "1.0.0",
+  "language": "eng",
+  "keywords": [
+    "climate engineering",
+    "stratospheric aerosol injection",
+    "ethics",
+    "laypersons",
+    "Cognitive-Affective Maps",
+    "qualitative content analysis",
+    "network analysis",
+    "large language models"
+  ],
+  "notes": "Funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) under Germany's Excellence Strategy – EXC-2193/1 – 390951807, and by the Eva Mayr-Stihl Stiftung (Young Academy for Sustainability Research, FRIAS).",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/FennStatistics/Article_DataDrivenEthics",
+      "relation": "isSupplementTo",
+      "resource_type": "other"
+    },
+    {
+      "identifier": "10.1371/journal.pclm.0000207",
+      "relation": "isDerivedFrom",
+      "resource_type": "publication-article"
+    }
+  ]
+}

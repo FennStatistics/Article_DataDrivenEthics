@@ -2,6 +2,8 @@
 
 by Julius Fenn, Michael Gorki, Philipp Höfele, Louisa Estadieu, Christophe Becht, Lars Kulbe, Johannes Gekeler, Andrea Kiesel
 
+[![DOI](https://zenodo.org/badge/github/1489756729.svg)](https://doi.org/10.5281/zenodo.25050560)
+
 ---
 
 This repository provides the open **study files, materials and analysis pipelines** accompanying the article.
@@ -29,6 +31,8 @@ Folder-level notes: [Analyses/readme.md](Analyses/readme.md), [Materials/readme.
 
 ## Citation
 
+An archived, versioned snapshot of this repository is available at Zenodo: https://doi.org/10.5281/zenodo.25050560
+
 If you use these materials or analyses, please cite the article as follows:
 
 ```text
@@ -45,6 +49,12 @@ BibTeX:
   year   = {2026},
   url    = {https://github.com/FennStatistics/Article_DataDrivenEthics}
 }
+```
+
+To cite the archived data and code (Zenodo):
+
+```text
+Fenn, J., Gorki, M., Höfele, P., Estadieu, L., Becht, C., Kulbe, L., Gekeler, J., & Kiesel, A. (2026). Data, materials and analysis code for: Lay ethical reasoning about climate engineering centers on emergency use, global consent, and unpredictable side effects: Evidence from stratospheric aerosol injection (Version 1.0.0) [Data set]. Zenodo. https://doi.org/10.5281/zenodo.25050560
 ```
 
 
